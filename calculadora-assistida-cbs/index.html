@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calculadora assistida CBS/IBS · reduções de materiais e serviços</title>
+  <link rel="stylesheet" href="/src/estilo.css" />
+</head>
+<body>
+  <header>
+    <h1>Calculadora assistida CBS/IBS</h1>
+    <p>Identifique o cClassTrib de um material (NCM) ou serviço (item LC 116 / NBS), consulte as reduções da LC 214/2025 e calcule CBS e IBS com as mesmas fórmulas e tabelas da calculadora oficial da Receita Federal. Tudo roda no seu navegador.</p>
+    <div class="topo">
+      <label>Data do fato gerador <input type="date" id="data" value="2027-01-01" /></label>
+      <span id="versao"></span>
+    </div>
+    <nav>
+      <button data-aba="identificar" class="ativa">1. Como identificar</button>
+      <button data-aba="calcular">2. Calculadora</button>
+      <button data-aba="reducoes">3. Reduções: materiais e serviços</button>
+      <button data-aba="guia">Guia passo a passo</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- 1. Identificar -->
+    <section id="aba-identificar" class="aba">
+      <div class="cartao">
+        <h2>O que está sendo vendido ou prestado?</h2>
+        <div class="escolhas">
+          <button class="escolha" data-tipo="material"><b>Material / mercadoria</b><span>Tem NCM no cadastro do item</span></button>
+          <button class="escolha" data-tipo="servico"><b>Serviço</b><span>Tem item da LC 116 e/ou código NBS</span></button>
+          <button class="escolha" data-tipo="naoonerosa"><b>Sem pagamento</b><span>Remessa, bonificação, amostra, doação, comodato…</span></button>
+        </div>
+      </div>
+
+      <div class="cartao" id="id-material" hidden>
+        <h2>Material: informe a NCM</h2>
+        <form class="linha" id="form-ncm">
+          <input id="ncm" placeholder="Ex.: 3006.40.20 ou 30064020" inputmode="numeric" />
+          <button class="primario">Identificar</button>
+        </form>
+        <div id="res-material"></div>
+      </div>
+
+      <div class="cartao" id="id-servico" hidden>
+        <h2>Serviço: informe o item da LC 116 e/ou a NBS</h2>
+        <form class="linha" id="form-servico">
+          <input id="lc" placeholder="Item LC 116 (ex.: 4.01)" list="lista-lc" />
+          <input id="nbs" placeholder="NBS (ex.: 1.2201.20.00)" inputmode="numeric" />
+          <button class="primario">Identificar</button>
+        </form>
+        <datalist id="lista-lc"></datalist>
+        <div id="res-servico"></div>
+      </div>
+
+      <div class="cartao" id="id-naoonerosa" hidden>
+        <h2>Operação sem pagamento (não onerosa)</h2>
+        <p class="dica">Sem contraprestação não há fato gerador de IBS/CBS (CST 410). Escolha a situação que descreve a operação. Atenção: brindes e bonificações que não constam no documento como desconto podem ser tributados; confirme com o fiscal.</p>
+        <div id="res-naoonerosa"></div>
+      </div>
+    </section>
+
+    <!-- 2. Calculadora -->
+    <section id="aba-calcular" class="aba" hidden>
+      <details class="cartao" id="parametros">
+        <summary><b>Parametrização das alíquotas padrão</b> <small id="p-resumo"></small></summary>
+        <p class="dica">Usadas em todo cálculo com data a partir de 2027 (em 2026 vale a alíquota de teste da base oficial; classificações de alíquota fixa usam a própria). Altere se a alíquota publicada mudar: fica salvo neste navegador.</p>
+        <form id="form-param" class="grade">
+          <label>CBS %<input id="p-cbs" type="number" step="0.0001" min="0" required /></label>
+          <label>IBS estadual %<input id="p-ibsuf" type="number" step="0.0001" min="0" required /></label>
+          <label>IBS municipal %<input id="p-ibsmun" type="number" step="0.0001" min="0" required /></label>
+          <div class="largo linha"><button class="primario">Salvar parâmetros</button><button type="button" id="p-restaurar">Restaurar padrão (11,2% · 0,05% · 0,05%)</button><span id="p-msg" class="ok"></span></div>
+        </form>
+      </details>
+      <div class="cartao">
+        <h2>Dados da operação</h2>
+        <form id="form-calc" class="grade">
+          <label>Tipo
+            <select id="c-tipo"><option value="material">Material (NCM)</option><option value="servico">Serviço (NBS)</option></select>
+          </label>
+          <label><span id="c-codigo-rotulo">NCM</span> <small>(opcional, para conferir o enquadramento)</small>
+            <input id="c-codigo" placeholder="Ex.: 30064020" />
+          </label>
+          <label class="largo">cClassTrib
+            <input id="c-cclass" list="lista-cclass" placeholder="Digite o código ou parte da descrição" required />
+          </label>
+          <datalist id="lista-cclass"></datalist>
+          <label>Valor da operação (base de cálculo) R$
+            <input id="c-valor" type="number" step="0.01" min="0" value="1000.00" required />
+          </label>
+          <label>Alíquota CBS %<input id="c-cbs" type="number" step="0.0001" min="0" /></label>
+          <label>Alíquota IBS estadual %<input id="c-ibsuf" type="number" step="0.0001" min="0" /></label>
+          <label>Alíquota IBS municipal %<input id="c-ibsmun" type="number" step="0.0001" min="0" /></label>
+          <label>Redutor compra governamental %<input id="c-gov" type="number" step="0.0001" min="0" value="0" /></label>
+          <p class="dica largo" id="c-origem"></p>
+          <fieldset class="largo grade" id="c-atual">
+            <legend><b class="rot-atual">ICMS</b> (regime atual, até 2032)</legend>
+            <label><span>Considerar <b class="rot-atual">ICMS</b>?</span>
+              <select id="c-atual-usar"><option value="sim">Sim</option><option value="nao">Não</option></select>
+            </label>
+            <label><span>Alíquota <b class="rot-atual">ICMS</b> %</span><input id="c-atual-aliq" type="number" step="0.01" min="0" max="99" value="18" /></label>
+            <label>O valor informado acima é…
+              <select id="c-atual-inclui">
+                <option value="sim">o preço com ICMS embutido (valor da nota)</option>
+                <option value="nao">o valor do produto, sem ICMS/ISS</option>
+              </select>
+            </label>
+            <label><span>CBS/IBS entra na base do <b class="rot-atual">ICMS</b>?</span>
+              <select id="c-atual-base">
+                <option value="cbs">Sim: somar a CBS</option>
+                <option value="cbsibs">Sim: somar CBS e IBS</option>
+                <option value="nao">Não: base = valor do produto</option>
+              </select>
+            </label>
+            <p class="dica largo">A base da CBS/IBS nunca inclui o ICMS/ISS (LC 214/2025): base CBS = valor − ICMS/ISS. Já a base do ICMS/ISS pode incluir a CBS (posição de várias SEFAZ a partir de 2027) ou não. Use a alíquota efetiva do ICMS/ISS (de 2029 a 2032 o ICMS e o ISS são reduzidos gradualmente).</p>
+          </fieldset>
+          <div class="largo"><button class="primario">Calcular</button></div>
+        </form>
+        <p class="erro" id="c-erro" hidden></p>
+      </div>
+      <div class="cartao" id="c-resultado" hidden></div>
+    </section>
+
+    <!-- 3. Reduções -->
+    <section id="aba-reducoes" class="aba" hidden>
+      <div class="cartao">
+        <h2>Relação de reduções vigentes</h2>
+        <p class="dica">Classificações com redução de alíquota (ou alíquota zero) na data escolhida. Abra cada linha para ver as NCM (materiais) e os itens LC 116 / NBS (serviços) a que se aplicam.</p>
+        <div class="filtros">
+          <div class="segmento" id="r-filtro">
+            <button data-f="material" class="ativa">Materiais (NCM)</button>
+            <button data-f="servico">Serviços (NBS / LC 116)</button>
+            <button data-f="">Todas</button>
+          </div>
+          <input type="search" id="r-busca" placeholder="Buscar cClassTrib, descrição, NCM, NBS, item LC…" />
+          <select id="r-pct"><option value="">Todas as reduções</option><option>100</option><option>80</option><option>70</option><option>60</option><option>50</option><option>40</option><option>30</option></select>
+        </div>
+        <div id="r-resumo" class="dica"></div>
+        <div id="r-lista"></div>
+      </div>
+    </section>
+
+    <!-- Guia -->
+    <section id="aba-guia" class="aba" hidden>
+      <div class="cartao guia">
+        <h2>Como identificar o tratamento de CBS/IBS de um item</h2>
+        <ol class="passos">
+          <li><b>Há pagamento (operação onerosa)?</b> Remessas sem venda (consignação, comodato, demonstração, conserto, transferência), amostras, bonificações e doações não têm fato gerador: CST 410 (ex.: 410999, 410003, 410001). Use “Sem pagamento” na aba 1.</li>
+          <li><b>É material ou serviço?</b>
+            <ul>
+              <li><b>Material</b>: o que manda é a <b>NCM</b> do item. No SAP Business One fica no cadastro do item (campo NCM, tabela ONCM ligada ao OITM).</li>
+              <li><b>Serviço</b>: o que manda é a <b>NBS</b>. Se a empresa só tem o código de serviço da LC 116 (o mesmo da nota de serviço/ISS), informe-o: a ferramenta usa a correlação oficial LC 116 → NBS → cClassTrib.</li>
+            </ul>
+          </li>
+          <li><b>A NCM/NBS está em algum anexo da LC 214?</b> A aba 1 mostra o cClassTrib, o % de redução e o texto do item do anexo. A NCM casa pelo início do código (capítulo, posição ou subposição), então <b>leia o texto do anexo</b>: quando ele restringe o produto (ex.: “exceto…”, “destinados a…”, “substituto temporário de pele”), só os produtos descritos têm a redução.</li>
+          <li><b>A redução depende de quem compra ou de onde?</b> Algumas classificações não dependem da NCM, e sim da operação: venda a órgão público, produtor rural, Zona Franca de Manaus, profissões intelectuais (30%), entre outras. Elas aparecem em “Classificações que dependem da operação”.</li>
+          <li><b>Nada se aplica?</b> Tributação integral: CST 000, cClassTrib 000001.</li>
+          <li><b>Calcule.</b> Na aba 2, confirme o valor e as alíquotas nominais. Em 2026 a base oficial já traz CBS 0,9% e IBS 0,1%. De 2027 em diante a alíquota é informada: o padrão é CBS 11,2%, IBS estadual 0,05% e IBS municipal 0,05%, editável em “Parametrização das alíquotas padrão”.</li>
+          <li><b>Leve para o SAP B1.</b> O código de imposto recebe % de redução da CBS, cClassTrib e CST; a determinação de impostos aponta cada utilização/NCM para o código certo (é o que a planilha de determinação RT 2027 organiza).</li>
+        </ol>
+        <h3>Leitura do resultado</h3>
+        <ul>
+          <li><b>ICMS/ISS</b>: saem da base da CBS/IBS. Quando a CBS entra na base do ICMS/ISS e o preço já tem o ICMS embutido, uma base depende da outra; a calculadora resolve as duas juntas até fecharem ao centavo.</li>
+          <li><b>Alíquota efetiva</b> = alíquota nominal × (1 − % redução) × (1 − redutor compra governamental).</li>
+          <li><b>Valor</b> = base × alíquota efetiva, arredondado a 2 casas (alíquotas a 4 casas), como na calculadora oficial.</li>
+          <li><b>Crédito para o adquirente</b>: indica se quem compra pode se creditar de CBS/IBS nessa classificação.</li>
+          <li><b>Sem grupo IBS/CBS</b>: para CSTs como 410 a nota não destaca IBS/CBS; o valor fica zero.</li>
+        </ul>
+        <p class="dica">Ferramenta de apoio: a decisão final sobre cada enquadramento é do responsável fiscal.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p id="rodape"></p>
+    <button id="baixar-app" hidden>Baixar este aplicativo (HTML)</button>
+    <p class="erro" id="erro-app" hidden></p>
+  </footer>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
