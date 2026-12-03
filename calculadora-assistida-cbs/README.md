@@ -13,3 +13,10 @@ App de página única (abre direto no navegador) que:
 
 ## Atualizar os dados oficiais
 `python3 scripts/extrair_dados.py <calculadora-pro.db> src/dados/receita.json` e rebuild.
+
+## Atualização automática (diária)
+Uma tarefa agendada roda todo dia às 05:23 (horário de Brasília):
+1. `scripts/atualizar_base.sh` baixa os scripts SQL (Flyway) do repositório ReceitaFederal/calculadora-rtc-regime-regular,
+   monta a base com `scripts/montar_base.py` (sem Java) e regenera `src/dados/receita.json`.
+2. Se a base mudou: testes, build e `scripts/conferir_online.mjs` (confere o motor contra a API online da Receita).
+3. Tudo certo: republica a página no mesmo link e grava a base nova no repositório. Com diferença, nada é publicado.
