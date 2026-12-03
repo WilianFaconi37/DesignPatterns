@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Atualização diária da calculadora: baixa os scripts SQL mais recentes do GitHub da Receita, monta a base,
 # regenera src/dados/receita.json e, se algo mudou, roda testes, build e conferência online.
+# Mesmo sem base nova, confere todo dia o cálculo contra a API online da Receita.
 # Saída final (última linha): SEM_MUDANCA | ATUALIZADO <versão antiga> -> <versão nova> | ERRO <motivo>
 set -euo pipefail
 # fetch do Node atrás de proxy (ambiente de nuvem)
@@ -18,6 +19,8 @@ ANTIGA=$(python3 -I -c 'import json,sys;print(json.load(open(sys.argv[1]))["vers
 NOVA=$(python3 -I -c 'import json,sys;print(json.load(open(sys.argv[1]))["versaoBase"])' "$TMP/novo.json")
 if cmp -s "$TMP/novo.json" src/dados/receita.json; then
   echo "Base $ANTIGA sem alteração."
+  # Conferência diária: mesmo sem base nova, a Receita pode mudar o programa da calculadora.
+  node scripts/conferir_online.mjs 2027-03-10 || { echo "ERRO conferência diária: o cálculo do app diverge da API online com a mesma base"; exit 1; }
   echo "SEM_MUDANCA"
   exit 0
 fi

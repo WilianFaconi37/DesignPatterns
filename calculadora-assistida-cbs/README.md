@@ -19,4 +19,5 @@ Uma tarefa agendada roda todo dia às 05:23 (horário de Brasília):
 1. `scripts/atualizar_base.sh` baixa os scripts SQL (Flyway) do repositório ReceitaFederal/calculadora-rtc-regime-regular,
    monta a base com `scripts/montar_base.py` (sem Java) e regenera `src/dados/receita.json`.
 2. Se a base mudou: testes, build e `scripts/conferir_online.mjs` (confere o motor contra a API online da Receita).
-3. Tudo certo: republica a página no mesmo link e grava a base nova no repositório. Com diferença, nada é publicado.
+3. Sem base nova: confere o cálculo do app contra a API online mesmo assim (detecta mudança no programa da Receita).
+4. Tudo certo: republica a página no mesmo link e grava a base nova no repositório. Com diferença, nada é publicado.
