@@ -1,4 +1,4 @@
-import dados from './dados/receita.json';
+import dadosEmbutidos from './dados/receita.json';
 import {
   criarBase, calcular, calcularComTributoAtual, aliquotasPadrao, identificarMaterial, identificarServico, classificacoesGerais,
   relacaoReducoes, maiorReducao, PARAMETROS_PADRAO, formatarNcm, formatarNbs, normalizarLc, TRIBUTOS, NOME_TRIBUTO,
@@ -10,12 +10,21 @@ const moeda = (n) => Number(n || 0).toLocaleString('pt-BR', { style: 'currency',
 const pct = (n, casas = 2) => `${Number(n || 0).toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: casas })}%`;
 const soDigitos = (s) => String(s ?? '').replace(/\D/g, '');
 
+// Base embutida no app; ao abrir, tenta a base mais recente publicada no GitHub (atualizada todo dia
+// pela tarefa agendada). Sem internet ou se a busca falhar, segue com a embutida.
+export const URL_DADOS = 'https://raw.githubusercontent.com/wilianfaconi37/designpatterns/claude/trusting-lovelace-90fma6/calculadora-assistida-cbs/src/dados/receita.json';
+let dados = dadosEmbutidos;
+let origemBase = 'embutida';
 let base = criarBase(dados, $('data').value);
 let tipoAtual = null;
 
-$('versao').textContent = `Base oficial ${dados.versaoBase}`;
-$('rodape').textContent = `Tabelas e fórmulas: ReceitaFederal/calculadora-rtc-regime-regular · base ${dados.versaoBase}. `
-  + 'Ferramenta de apoio: a decisão final sobre cada enquadramento é do responsável fiscal.';
+function mostrarVersao() {
+  const quando = origemBase === 'online' ? 'atualizada online' : 'embutida no app';
+  $('versao').textContent = `Base oficial ${dados.versaoBase} (${quando})`;
+  $('rodape').textContent = `Tabelas e fórmulas: ReceitaFederal/calculadora-rtc-regime-regular · base ${dados.versaoBase} (${quando}). `
+    + 'Ferramenta de apoio: a decisão final sobre cada enquadramento é do responsável fiscal.';
+}
+mostrarVersao();
 
 // ---------- navegação ----------
 function abrirAba(nome) {
@@ -380,6 +389,25 @@ function trocarData() {
 $('data').addEventListener('change', trocarData);
 $('c-cclass').value = '000001';
 trocarData();
+
+async function buscarBaseOnline() {
+  try {
+    const resp = await fetch(URL_DADOS, { cache: 'no-cache' });
+    if (!resp.ok) return;
+    const novos = await resp.json();
+    if (!novos?.versaoBase || !Array.isArray(novos.classificacoes) || !novos.tratamentos) return;
+    origemBase = 'online';
+    const mudou = novos.versaoBase !== dados.versaoBase;
+    dados = novos;
+    if (mudou) {
+      $('lista-lc').innerHTML = Object.entries(dados.lc116).filter(([k]) => k.includes('.'))
+        .map(([k, v]) => `<option value="${esc(k)}">${esc(v.slice(0, 90))}</option>`).join('');
+      trocarData();
+    }
+    mostrarVersao();
+  } catch { /* sem acesso: segue com a base embutida */ }
+}
+buscarBaseOnline();
 
 // ---------- baixar o app (página publicada no Claude) ----------
 const recursoDownloads = typeof window.claude?.use === 'function'
